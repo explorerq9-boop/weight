@@ -1,0 +1,16 @@
+{
+  "name": "轻轻 · 体重日记",
+  "short_name": "轻轻",
+  "description": "清新简洁的每日体重记录，数据只保存在本机。",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f1f9f6",
+  "theme_color": "#f1f9f6",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
