@@ -8,8 +8,12 @@ build=$(mktemp -d "${TMPDIR:-/tmp}/qingqing.XXXXXXXX")
 udid=''
 cleanup() {
   if [[ -n "$udid" ]]; then
-    xcrun simctl shutdown "$udid" >/dev/null 2>&1 || true
-    xcrun simctl delete "$udid" >/dev/null 2>&1 || true
+    python3 - "$udid" <<'PY'
+import subprocess, sys
+for action in ("shutdown","delete"):
+    try: subprocess.run(["xcrun","simctl",action,sys.argv[1]],timeout=25,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    except subprocess.TimeoutExpired: print("Simulator cleanup timed out", action)
+PY
   fi
   if [[ -d "$build" && "$build" == */qingqing.???????? ]]; then
     rm -rf -- "$build"
@@ -17,9 +21,15 @@ cleanup() {
 }
 trap cleanup EXIT
 report() { echo "$*" | tee -a "$out/check.txt"; }
-xcodebuild -version | tee "$out/check.txt"
+mode=${1:-all}
+case "$mode" in
+  all|iphone) xcodebuild -version | tee "$out/check.txt" ;;
+  simulator) xcodebuild -version | tee -a "$out/check.txt" ;;
+  *) echo 'Usage: bash ios/verify-mac.sh [iphone|simulator]' >&2; exit 2 ;;
+esac
 project=(-project ios/QingQing.xcodeproj -scheme QingQing -derivedDataPath "$build")
 for f in ios/QingQing/Info.plist ios/QingQing/PrivacyInfo.xcprivacy; do plutil -lint "$f"; done
+if [[ "$mode" != "simulator" ]]; then
 xcodebuild "${project[@]}" -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO -quiet build
 app="$build/Build/Products/Release-iphoneos/QingQing.app"
 test -x "$app/QingQing"
@@ -28,6 +38,8 @@ test -f "$app/PrivacyInfo.xcprivacy"
 cmp "$app/www/index.html" www/index.html
 xcrun lipo -archs "$app/QingQing" | grep -w arm64
 report "PASS: unsigned iPhone arm64 release with bundled UI $(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Info.plist")"
+fi
+if [[ "$mode" == "iphone" ]]; then exit 0; fi
 # Ask simctl which runtimes and matching devices are actually installed.
 pair=$(xcrun simctl list --json | python3 -c '
 import json, sys
@@ -54,7 +66,10 @@ xcodebuild "${project[@]}" -configuration Debug -destination "platform=iOS Simul
 sim="$build/Build/Products/Debug-iphonesimulator/QingQing.app"
 cmp "$sim/www/index.html" www/index.html
 report "PASS: simulator build"
-xcrun simctl bootstatus "$udid" -b
+python3 - "$udid" <<'PY'
+import subprocess, sys
+subprocess.run(["xcrun","simctl","bootstatus",sys.argv[1],"-b"],check=True,timeout=300)
+PY
 xcrun simctl install "$udid" "$sim"
 run_check() {
   local what="$1"

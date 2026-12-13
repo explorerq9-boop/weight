@@ -13,15 +13,19 @@ permissions:
 
 jobs:
   ios:
-    runs-on: macos-15
-    timeout-minutes: 22
+    runs-on: macos-26
+    timeout-minutes: 17
     steps:
       - name: Check out only this revision
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - name: Compile for iPhone and test in a fresh simulator
-        run: bash ios/verify-mac.sh
+      - name: Verify iPhone Release build without provisioning
+        timeout-minutes: 6
+        run: bash ios/verify-mac.sh iphone
+      - name: Verify startup, save and relaunch on a new iPhone simulator
+        timeout-minutes: 9
+        run: bash ios/verify-mac.sh simulator
       - name: Save simulator screenshots and build summary
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
