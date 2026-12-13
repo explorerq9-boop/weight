@@ -1,0 +1,731 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#edf8f4" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#122e29" media="(prefers-color-scheme:dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="轻轻">
+<meta name="referrer" content="no-referrer">
+<title>轻轻 · 体重日记</title>
+<link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="touch.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%0A%20%20%3Cpath%20fill%3D%22%23098569%22%20d%3D%22M18%2076C12%2050%2024%2024%2060%2015Q74%2012%2086%205C87%2018%2086%2029%2083%2038L64%2049L80%2046C73%2067%2054%2081%2029%2079Q48%2053%2066%2032Q37%2054%2018%2076Z%22%2F%3E%0A%20%20%3Cpath%20fill%3D%22%2345b98b%22%20d%3D%22M9%2091Q23%2063%2057%2040Q30%2065%2016%2094Q11%2096%209%2091Z%22%2F%3E%0A%3C%2Fsvg%3E">
+<style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+ color-scheme:light dark;
+ --bg:#edf8f4;--wash:#f7fbfa;--glow:#d9f1e9;--paper:#fff;--card:rgba(255,255,255,.85);
+ --fg:#304947;--sub:#57716e;--line:#dcebe7;--pale:#e8f4f0;--air:#d8f2e9;
+ --jade:#08785f;--on:#fff;--mid:#65948b;--trace:#35b598;--avg:#539bb4;--red:#b33c36;
+ --shadow:0 3px 8px #1d7f6906,0 12px 36px #287d6b14;
+ --num:"Avenir Next","Segoe UI",system-ui,sans-serif;
+ --gutter:18px;--inset:16px;--section-gap:20px;
+ font:16px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+ background:var(--bg);color:var(--fg);scrollbar-color:var(--mid) var(--pale);accent-color:var(--jade)
+}
+@media(prefers-color-scheme:dark){
+ :root{--bg:#122e29;--wash:#101e1c;--glow:#184238;--paper:#172c26;--card:rgba(23,44,38,.93);
+ --fg:#eefaf5;--sub:#a6c6b9;--line:#304c43;--pale:#203c35;--air:#255245;
+ --jade:#7cddbb;--on:#083428;--mid:#79b9a5;--trace:#68d8b8;--avg:#8fcbdc;--red:#ff978c;--shadow:0 8px 24px #0002}
+}
+::selection{color:var(--fg);background:var(--air)}
+html,body,h1,h2,h3,p,dialog{margin:0}
+body{min-height:100vh;background:radial-gradient(ellipse 85% 52% at 83% 8%,var(--glow),transparent),linear-gradient(155deg,var(--wash),var(--bg) 64%,var(--wash));background-attachment:fixed;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}
+button,input{appearance:none;-webkit-appearance:none;color:inherit;border:0;background:transparent;font:inherit;margin:0;padding:0;min-width:0;border-radius:0}
+button,.date,summary{cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button{display:inline-flex;min-height:44px;align-items:center;justify-content:center;gap:6px;transition:background .16s,transform .16s}
+button:disabled{opacity:.45;cursor:default}
+button:active:not(:disabled){transform:scale(.965)}
+:focus-visible,.date:focus-within{outline:2px solid var(--jade);outline-offset:2px}
+.defs{position:absolute;width:0;height:0;overflow:hidden}
+.ic{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.square{width:44px;height:44px;border-radius:50%;flex:none}
+
+main{max-width:520px;min-height:100vh;margin:auto;
+ padding:calc(env(safe-area-inset-top,0px) + 28px) max(var(--gutter),env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) max(var(--gutter),env(safe-area-inset-left))}
+#loading{padding:16px 22px;background:var(--paper);font-size:.9rem}
+.layout{display:flex;flex-direction:column;gap:var(--section-gap)}
+.entry,.trend{min-width:0}
+header,.nav,.scale,.actions,.heading,.bar,.pref,.legend,.logrow,.start{display:flex;align-items:center}
+header{margin:0 -6px 20px 4px;align-items:flex-end;color:var(--sub)}
+.welcome{margin-right:auto;min-width:0}
+.welcome p{font-size:.8125rem;margin-bottom:2px}
+.welcome strong{font-size:1.375rem;color:var(--fg);line-height:1.5;font-weight:600;letter-spacing:.02em}
+h1{display:flex;align-items:center;font-size:.8rem;letter-spacing:.12em;font-weight:500;gap:5px;margin:0 10px 0 0;min-height:44px;white-space:nowrap}
+h1>svg{width:17px;height:17px}header .ic{width:19px;height:19px;stroke-width:1.65}
+@media(prefers-color-scheme:dark){h1 path:first-child{fill:var(--jade)}}
+.editor,.graph,.recent{border-radius:28px;box-shadow:var(--shadow);background:var(--card)}
+.editor{text-align:center;padding:12px var(--inset) 16px}
+.nav{justify-content:space-between;color:var(--sub)}
+.nav .ic{width:17px;height:17px}
+#next:disabled,#prev:disabled{visibility:hidden}
+.day{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;column-gap:8px}
+.date{position:relative;display:flex;align-items:center;justify-content:center;min-height:44px;font-size:.875rem}
+.date b{font-weight:500;color:var(--fg)}
+#toToday{color:var(--jade);font-size:.78rem;padding:0 4px}
+.date input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.date input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+
+.scale{justify-content:space-between;gap:4px;margin:10px auto 6px;max-width:352px}
+.step{flex:none;width:44px;height:44px;background:var(--pale);border-radius:50%;color:var(--jade)}
+.step .ic{width:20px;height:20px;stroke-width:1.7}
+.number{flex:1;min-width:0;position:relative;height:76px;font:400 clamp(46px,15.5vw,62px)/1.1 var(--num);letter-spacing:-.03em}
+#valueView,#w{position:absolute;inset:0;text-align:center;white-space:nowrap;height:100%;line-height:74px}
+#valueView{width:max-content;margin:auto}
+#valueView small{position:absolute;left:calc(100% + 8px);bottom:16px;font:500 .9rem/1.25 var(--num);color:var(--sub);letter-spacing:0}
+#valueView.empty{color:var(--mid)}
+#valueView.long,#valueView.long+#w{font-size:min(12.8vw,50px)}
+#valueView.wide,#valueView.wide+#w{font-size:min(10.6vw,43px)}
+#w{width:100%;color:transparent;caret-color:var(--jade);letter-spacing:-.03em;outline:none}
+#w::placeholder{opacity:0}
+#w[aria-invalid=true]:not(:focus){color:var(--red);font-size:1.8rem}
+#w[aria-invalid=true]::placeholder,#w:focus::placeholder{font-size:1.25rem;letter-spacing:0;color:var(--sub);opacity:1}
+.number:focus-within #valueView{color:transparent}
+.number:focus-within #valueView.empty,#valueView.invalid{visibility:hidden}
+#w[aria-invalid=true]{font-size:min(9.5vw,36px)}
+#w:focus{color:var(--fg)}
+#enterWeight{max-width:100%;vertical-align:top;border-radius:22px}
+#restNote{display:inline-block;font-size:.8rem;padding:5px 14px;border-radius:20px;background:var(--pale);color:var(--sub)}
+#restNote.saved{color:var(--jade);background:var(--air);font-weight:500}
+#tuning{margin:10px auto 4px;max-width:370px}
+#ruler{position:relative;width:100%;height:46px;touch-action:pan-y;cursor:ew-resize;user-select:none;-webkit-user-select:none}
+#ticks{width:100%;height:100%;display:block;overflow:visible}
+#ticks text{font:500 11px var(--num);fill:var(--sub)}
+#delta{color:var(--sub);font-size:.8rem;margin:6px 0 14px}
+#delta.warn,.danger{color:var(--red)}
+.actions{justify-content:center;gap:12px}
+#del{color:var(--sub)}#del .ic{width:18px;height:18px}
+.primary{border-radius:15px;width:100%;min-height:52px;background:var(--jade);color:var(--on);font-weight:600;letter-spacing:.03em}
+#cancelEdit,#save{flex:1;min-height:44px;max-width:150px;border-radius:22px;font-size:.9rem}
+#cancelEdit{background:var(--pale);color:var(--sub)}
+.graph{padding:18px var(--inset) 16px}
+.heading,.bar,.pref{justify-content:space-between}
+h2{font-size:1.1rem;font-weight:650;letter-spacing:.015em}
+h3{font-size:1rem;font-weight:600}
+#tabs,#units{display:flex;font-size:.82rem;gap:1px;color:var(--sub)}
+#tabs button,#units button{position:relative;min-width:44px;padding:0 9px;isolation:isolate}
+#tabs button[aria-pressed=true],#units button[aria-pressed=true]{color:var(--jade);font-weight:650}
+button[aria-pressed=true]:before{content:"";position:absolute;inset:5px 0;background:var(--bg);border-radius:10px;z-index:-1}
+
+#tabs{width:100%;position:relative;isolation:isolate;padding:0 4px}
+#tabs::before{content:"";position:absolute;inset:3px 0;z-index:-1;border-radius:24px;background:var(--pale)}
+#tabs button{flex:1;padding:0;font-size:.8rem}
+#tabs button[aria-pressed=true]{font-weight:500}
+#tabs button[aria-pressed=true]:before{inset:6px 0;border-radius:20px;background:var(--paper);box-shadow:0 2px 8px #1c88601a}
+.change{display:flex;justify-content:space-between;align-items:flex-end;gap:8px;flex-wrap:wrap;margin:20px 4px 12px;color:var(--sub);font-size:.78rem}
+.change b{font:600 1.9rem/1.28 var(--num);color:var(--jade);letter-spacing:-.02em}
+.u{font-size:.9rem}
+#encourage{padding-bottom:4px}
+#analysis{display:flex;flex-direction:column}
+.summary{display:flex;gap:8px;margin:16px 0 0}
+.summary>div{flex:1;background:var(--pale);border-radius:16px;text-align:center;padding:13px 2px}
+.summary>div>span{font-size:.76rem;color:var(--sub)}
+.summary b{display:block;font:600 1.05rem/1.4 var(--num);margin-top:8px}
+#chart{display:block;width:100%;height:196px;touch-action:pan-y;cursor:crosshair;overflow:visible}
+.grid{stroke:var(--line);stroke-dasharray:3 4}.axis{fill:var(--sub);font:11px var(--num)}
+.ln{fill:none;stroke:url(#trendStroke) var(--trace);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.avg{fill:none;stroke:var(--avg);stroke-width:1.65;stroke-dasharray:2 4;stroke-linecap:round}
+.tip{font:600 12px var(--num);fill:var(--on)}
+.legend{justify-content:center;color:var(--sub);gap:20px;font-size:.75rem;margin:14px 0 0;order:1}
+.legend i{display:inline-block;vertical-align:middle;width:16px;margin-right:6px;border-top:2px solid var(--trace)}
+#avgLegend i{border-top:2px dashed var(--avg)}
+#empty{text-align:center;padding:48px 0 32px}
+.emptyMark{width:100px;color:var(--trace);margin:0 auto 8px}
+#empty p,.hint,.version,details p{color:var(--sub);font-size:.88rem;line-height:1.7;margin-top:5px}
+#example,.link,.start button{font-size:.88rem;color:var(--jade);font-weight:550}
+#example{margin-top:8px}#example .ic,.link .ic{width:16px;height:16px}
+
+.recent,.start{margin-top:var(--section-gap)}
+.recent{padding:12px 20px}
+.start{justify-content:center}.start .ic{width:18px;height:18px}
+.logrow{width:100%;min-height:58px;font-size:.94rem;text-align:left;gap:9px;border-bottom:1px solid var(--line)}
+.logrow:last-child{border:0}.logrow small{font-size:.8rem;color:var(--sub)}.logrow b{font:600 1.06rem var(--num);margin-left:auto}
+.logrow .ic{width:17px;height:17px;color:var(--sub)}
+#demoBar,#storageWarn{display:flex;justify-content:center;align-items:center;gap:12px;font-size:.8rem;background:var(--fg);color:var(--paper);margin-bottom:16px;border-radius:16px;padding:6px 12px}
+#demoBar button{font-weight:600;text-decoration:underline;text-underline-offset:3px}
+#storageWarn{padding:12px;background:var(--red);color:var(--paper)}
+dialog{background:var(--paper);color:var(--fg);border:0;padding:0;width:100%;max-width:510px;border-radius:24px 24px 0 0;margin:auto auto 0;max-height:90vh;max-height:90dvh;overscroll-behavior:contain}
+dialog[open]{display:flex;flex-direction:column;animation:rise .22s cubic-bezier(.15,.8,.2,1)}
+dialog::backdrop{background:rgba(2,31,23,.38)}body:has(dialog[open]){overflow:hidden}
+.bar{padding:12px 14px 8px 24px;border-bottom:1px solid var(--line)}
+.scroll{padding:6px 24px calc(20px + env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain}
+.pref,.item,summary{min-height:56px;border-bottom:1px solid var(--line)}
+.item{justify-content:flex-start;gap:12px;width:100%}
+.item .ic{width:20px}.item .ic:nth-child(2){margin-left:auto;color:var(--sub)}
+.hint{margin:14px 0}.version{text-align:center;margin-top:24px;font-size:.76rem}
+#units button{font-size:.96rem;min-width:54px}summary{line-height:56px}
+#question{margin:14px 0 20px;white-space:pre-line;line-height:1.7}
+#choices button,#loadMore{width:100%;margin:4px 0}
+.primary.danger{background:var(--red);color:var(--paper)}
+#toast{position:fixed;bottom:calc(26px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);max-width:88vw;width:max-content;font-size:.9rem;color:var(--paper);background:var(--fg);padding:12px 20px;border-radius:14px;box-shadow:var(--shadow);pointer-events:none;z-index:5}
+@keyframes rise{from{transform:translateY(18px);opacity:.45}}
+@media(hover:hover){
+ .square:hover:not(:disabled),.step:hover,.logrow:hover,.item:hover:not(:disabled){background:var(--pale)}
+ .primary:hover:not(:disabled){filter:brightness(.94)}
+ #tabs button:hover,.link:hover{color:var(--jade);text-decoration:underline;text-underline-offset:3px}
+}
+
+@media(max-width:364px){
+ :root{--gutter:14px;--inset:14px}
+ .welcome p{font-size:.76rem}
+ h1{margin-right:2px}h1>svg{display:none}
+ #valueView small{left:calc(100% + 5px);font-size:.84rem}
+ .day{column-gap:2px}
+ .actions{gap:8px}
+}
+@media(min-width:540px){dialog{margin:auto;border-radius:22px}}
+@media(min-width:900px){
+ :root{--inset:24px;--section-gap:28px}
+ main{max-width:1050px;padding:44px 30px}
+ .layout{display:grid;grid-template-columns:42% 1fr}
+ .entry{align-self:start;position:sticky;top:24px}
+ .editor{padding-block:20px 24px}.graph{padding-block:24px}
+ .scale{margin:20px auto 12px}
+ #chart{height:244px}
+ #empty{padding:80px 0}
+}
+@media(min-width:900px) and (max-height:600px){.entry{position:static}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<symbol id="calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7.5 3v4m9-4v4M3 10h18M8 14h2m4 0h2M8 17h2"/></symbol>
+<symbol id="history" viewBox="0 0 24 24"><path d="M3 4v5h5M3.6 8.5A9 9 0 1 1 3.4 15M12 7v5l3 2"/></symbol>
+<symbol id="options" viewBox="0 0 24 24"><path d="M4 7h3m5 0h8M4 17h8m5 0h3"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></symbol>
+<symbol id="left" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+<symbol id="right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+<symbol id="remove" viewBox="0 0 24 24"><path d="M4 12h16"/></symbol>
+<symbol id="more" viewBox="0 0 24 24"><path d="M4 12h16m-8-8v16"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12m0-12L6 18"/></symbol>
+<symbol id="trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></symbol>
+<symbol id="backup" viewBox="0 0 24 24"><path d="M4 15v5h16v-5M12 3v12m-5-5 5 5 5-5"/></symbol>
+<symbol id="restore" viewBox="0 0 24 24"><path d="M4 15v5h16v-5M12 16V3m-5 5 5-5 5 5"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></symbol>
+<symbol id="edit" viewBox="0 0 24 24"><path d="m4 16-1 5 5-1L21 7l-4-4ZM14 6l4 4"/></symbol>
+</defs></svg>
+<main>
+<p id="loading" role="status">正在打开轻轻。如果一直停在这里，请更新浏览器或 Android 系统 WebView 后再试。</p>
+<div id="demoBar" hidden>正在体验示例数据，改动不会保存<button id="exitDemo">退出示例</button></div>
+<p id="storageWarn" hidden role="alert"></p>
+<div class="layout">
+<section class="entry" aria-label="记录体重">
+<header>
+  <div class="welcome"><p id="helloNote"></p><strong id="hello"></strong></div>
+  <h1><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <path fill="#098569" d="M18 76C12 50 24 24 60 15Q74 12 86 5C87 18 86 29 83 38L64 49L80 46C73 67 54 81 29 79Q48 53 66 32Q37 54 18 76Z"/>
+  <path fill="#45b98b" d="M9 91Q23 63 57 40Q30 65 16 94Q11 96 9 91Z"/>
+</svg>轻轻</h1>
+  <button id="historyBtn" class="square" aria-label="历史记录" title="历史记录"><svg class="ic" aria-hidden="true"><use href="#history"/></svg></button>
+  <button id="settingsBtn" class="square" aria-label="设置与备份" title="设置与备份"><svg class="ic" aria-hidden="true"><use href="#options"/></svg></button>
+</header>
+<div class="editor">
+<div class="nav">
+ <button id="prev" class="square" aria-label="前一天"><svg class="ic" aria-hidden="true"><use href="#left"/></svg></button>
+ <div class="day"><label class="date"><span id="dateTxt"></span><input id="pickDate" aria-label="选择记录日期" type="date" min="1900-01-01"></label><button id="toToday" hidden>回到今天</button></div>
+ <button id="next" class="square" aria-label="后一天"><svg class="ic" aria-hidden="true"><use href="#right"/></svg></button>
+</div>
+<div class="scale">
+ <button class="step" id="minus" aria-label="减少体重"><svg class="ic" aria-hidden="true"><use href="#remove"/></svg></button>
+ <div class="number">
+ <label for="w" id="valueView" aria-hidden="true"></label>
+ <input id="w" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" aria-label="输入体重" placeholder="输入体重" maxlength="8">
+ </div>
+ <button class="step" id="plus" aria-label="增加体重"><svg class="ic" aria-hidden="true"><use href="#more"/></svg></button>
+</div>
+<button id="enterWeight" aria-controls="tuning"><span id="restNote"></span></button>
+<div id="tuning" hidden>
+ <div id="ruler" tabindex="0" role="slider" aria-label="左右滑动微调体重"><svg id="ticks" aria-hidden="true"></svg></div>
+ <p id="delta" aria-live="polite"></p>
+ <div class="actions">
+  <button id="del" class="square" hidden aria-label="删除这条记录"><svg class="ic" aria-hidden="true"><use href="#trash"/></svg></button>
+  <button id="cancelEdit">取消</button>
+  <button id="save" class="primary">保存记录</button>
+ </div>
+</div>
+</div>
+</section>
+<section class="trend">
+<div class="graph" role="group" aria-label="体重趋势"><div class="heading">
+<div id="tabs" role="group" aria-label="统计周期"><button data-r="7">7 天</button><button data-r="30">30 天</button><button data-r="90">90 天</button><button data-r="all">全部</button></div></div>
+<div id="analysis" hidden>
+<div class="change"><div><span>这段时间</span><p><b id="sChange"></b> <span class="u"></span></p></div><span id="encourage"></span></div>
+<svg id="chart" role="img" aria-label="每日体重折线图"></svg>
+<div class="legend"><span><i></i>每日体重</span><span id="avgLegend"><i></i>7 日均线</span></div>
+<div class="summary">
+ <div><span>最低</span><b id="sMin"></b></div>
+ <div><span>平均</span><b id="sAvg"></b></div>
+ <div><span>记录</span><b><span id="sCnt"></span> 天</b></div>
+</div></div><div id="empty" hidden>
+<svg class="emptyMark" viewBox="0 0 112 56" aria-hidden="true"><path d="M4 44H108M4 26H108M4 8H108" stroke="currentColor" stroke-dasharray="2 4" opacity=".28"/><path d="M5 40C19 40 19 19 32 19S49 32 61 32 82 10 102 10" stroke="currentColor" fill="none" stroke-width="2.5" stroke-linecap="round"/><circle cx="102" cy="10" r="8" fill="currentColor" opacity=".16"/><circle cx="102" cy="10" r="4" fill="currentColor"/></svg>
+<h3 id="emptyTitle">从第一次记录开始</h3>
+<p id="emptyText">记录两天，就能看到体重变化。</p>
+<button id="example">看看示例 <svg class="ic" aria-hidden="true"><use href="#right"/></svg></button>
+</div>
+</div>
+<div class="recent" id="recent">
+<div class="heading"><h2>最近记录</h2><button class="link" id="allLogs">查看全部 <svg class="ic" aria-hidden="true"><use href="#right"/></svg></button></div>
+<div id="rows"></div>
+</div>
+<div class="start" id="start"><button id="oldBackup"><svg class="ic" aria-hidden="true"><use href="#restore"/></svg> 导入已有备份</button></div>
+</section>
+</div>
+</main>
+<dialog id="sheet" aria-labelledby="sheetTitle">
+ <div class="bar"><h2 id="sheetTitle"></h2><button class="square" id="dismiss" aria-label="关闭"><svg class="ic" aria-hidden="true"><use href="#close"/></svg></button></div>
+ <div class="scroll">
+  <section id="optionsPane">
+   <div class="pref"><b>体重单位</b><div id="units"><button data-unit="kg">kg</button><button data-unit="斤">斤</button></div></div>
+   <button class="item" id="exp"><svg class="ic" aria-hidden="true"><use href="#backup"/></svg> 导出备份 <svg class="ic" aria-hidden="true"><use href="#right"/></svg></button>
+   <button class="item" id="imp"><svg class="ic" aria-hidden="true"><use href="#restore"/></svg> 导入备份 <svg class="ic" aria-hidden="true"><use href="#right"/></svg></button>
+   <input type="file" id="file" accept=".json,application/json,text/plain" hidden>
+   <p class="hint" id="dataInfo"></p>
+   <button id="erase" class="item danger"><svg class="ic" aria-hidden="true"><use href="#trash"/></svg> 清空全部记录</button>
+   <details><summary>隐私与使用说明</summary>
+   <p>轻轻把记录保存在当前应用或浏览器中，不上传体重，不接入广告和统计服务。网页版打开时会向网页所在的服务器请求应用文件。</p>
+   <p>清除网站数据、更换浏览器、卸载或换机前，请先导出备份。备份是未加密的 JSON 文件，保存在你选择的位置，请妥善保管。导入时可选择是否覆盖同一天的记录。</p>
+   <p>每天保留一条记录。每斤按 0.5 kg 换算。7 日均线取当天和之前 6 天内已有记录的平均值，没记录的日期不参与计算。</p>
+   <p>轻轻仅用于手动记录秤上的读数，手机无法直接称重。本应用不是医疗器械，不能诊断、治疗、治愈或预防疾病。如有医疗问题，请咨询专业医务人员。</p></details>
+   <p class="version">轻轻 · 体重日记　0.4.0 试用版</p>
+  </section>
+  <section id="logPane" hidden><div id="logRows"></div><button id="loadMore" class="link">再看 50 条</button></section>
+  <section id="askPane" hidden><p id="question"></p><div id="choices"></div></section>
+ </div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<script>'use strict';
+// 延续原版 weight-log-v1 的日期键和以千克为单位的 JSON 备份。
+const KEY='weight-log-v1', $=id=>document.getElementById(id);
+const pad = n => String(n).padStart(2, '0');
+const fmt = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parse = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+const add = (k, n) => { const d = parse(k); d.setDate(d.getDate() + n); return fmt(d); };
+const diff = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
+const today = () => fmt(new Date());
+const WEEK = '日一二三四五六';
+
+const icon = id => `<svg class="ic" aria-hidden="true"><use href="#${id}"/></svg>`;
+const keys = ()=>Object.keys(data).sort();
+const first='1900-01-01', MAXFILE=1048576;
+const validDay = k => /^\d{4}-\d\d-\d\d$/.test(k) && k>=first && fmt(parse(k))===k;
+const validKg = v => typeof v==='number'&&Number.isFinite(v)&&v>=20&&v<=300 && Math.abs(v*20-Math.round(v*20))<1e-7;
+const round = n=>Math.round(n*100)/100;
+function valid(obj,allowFuture=false){
+ if(!obj||Array.isArray(obj)||typeof obj!=='object')return false;
+ const limit=today();
+ return Object.keys(obj).every(k=>validDay(k)&&(allowFuture||k<=limit)&&validKg(obj[k]));
+}
+function read(key,def){try{return localStorage.getItem(key)||def}catch{return def}}
+function pref(key,v){if(!demo)try{localStorage.setItem(key,v)}catch{}}
+const original=read(KEY,'{}');
+let real={},locked=false;
+try{const o=JSON.parse(original);if(!valid(o,true))throw Error();real=o}
+catch{locked=true;$('storageWarn').hidden=false;$('storageWarn').textContent='旧数据格式异常，已暂停写入。请在设置中导出原始备份。'}
+let day=today(),cur=day, data=real, demo=false, range=read(KEY+'-range','30'),unit=read(KEY+'-unit','kg');
+if(!['7','30','90','all'].includes(range))range='30';
+if(unit!=='斤')unit='kg';
+const factor=()=>unit==='斤'?2:1;
+const kgStr=kg=>{const value=round(kg*factor());return value.toFixed(Number.isInteger(round(value*10))?1:2)};
+const signed=kg=>(kg>0?'+':kg<0?'−':'')+kgStr(Math.abs(kg));
+const prevKey = k => keys().filter(x => x < k).pop();
+const shortDay=k=>{const d=parse(k);return (k.slice(0,4)!==today().slice(0,4)?d.getFullYear()+'年':'')+(d.getMonth()+1)+'月'+d.getDate()+'日'};
+function formatLabel(k){
+ const n=diff(k,today());
+ return shortDay(k)+' 周'+WEEK[parse(k).getDay()]+(n===0?' · 今天':n===1?' · 昨天':'')
+}
+function describeDay(k){
+ const day=document.createElement('b');day.textContent=shortDay(k);
+ $('dateTxt').replaceChildren(day,formatLabel(k).slice(day.textContent.length))
+}
+let editing=false;
+let draft=null,rawEdited=false,activeGesture=null,flash;
+function notify(msg){clearTimeout(flash);$('toast').textContent=msg;$('toast').hidden=false;flash=setTimeout(()=>$('toast').hidden=true,2200)}
+function store(next){
+ if(!demo){
+  if(locked){notify('旧数据需要检查，请先导出原始备份');return false}
+  try{localStorage.setItem(KEY,JSON.stringify(next));real=next}
+  catch{notify('未能保存，请检查浏览器存储权限或可用空间');return false}
+ }
+ data=next;return true;
+}
+function pane(name,title){
+ $('sheetTitle').textContent=title;
+ for(const n of ['options','log','ask'])$(n+'Pane').hidden=n!==name;
+ if(!$('sheet').open)$('sheet').showModal();
+ document.querySelector('.scroll').scrollTop=0;
+ $('dismiss').focus({preventScroll:true});
+}
+function closeSheet(){if($('sheet').open)$('sheet').close()}
+window.diaryBack=function(){if($('sheet').open){closeSheet();return true}if(document.activeElement===$('w')){$('w').blur();return true}
+ if(editing){ifClean(cancelEdit);return true}return false};
+$('dismiss').onclick=closeSheet;
+$('sheet').onclick=e=>{if(e.target===$('sheet')&&e.clientY<$('sheet').getBoundingClientRect().top)closeSheet()};
+function ask(title,msg,choices){
+ $('question').textContent=msg;$('choices').replaceChildren();
+ for(const [label,fn,cls] of [...choices,['取消',()=>{}]]){
+  const b=document.createElement('button');b.textContent=label;b.className=cls||'link';
+  b.onclick=()=>{closeSheet();fn()};$('choices').appendChild(b)
+ }
+ pane('ask',title)
+}
+function ifClean(fn){
+ if(!rawEdited){fn();return}
+ ask('放弃这次修改？','当前输入还没有保存。',[['放弃修改',()=>{sync();showEntry();fn()},'primary danger']])
+}
+function go(k,scroll=false){
+ if(!validDay(k)||k>today())return;
+ closeSheet();$('pickDate').value=cur;
+ const move=()=>{cur=k;sync();render();if(scroll)window.scrollTo(0,0)};
+ if(k===cur){if(!rawEdited&&editing)cancelEdit();if(scroll)window.scrollTo(0,0);return}
+ ifClean(move)
+}
+function sync(){editing=false;activeGesture=null;draft=data[cur]??null;rawEdited=false;$('w').value=draft==null?'':kgStr(draft)}
+function parseEntry(){
+ const normalized=$('w').value.trim().replace(/[,，。]/g,'.');
+ if(!/^\d{1,3}(?:\.\d{0,2})?$/.test(normalized))return null;
+ const value=Number(normalized)/factor();
+ return validKg(value)?round(value):null
+}
+function greet(){
+ const hour=new Date().getHours();
+ const [hello,note]=hour<5?['夜深了','记完就早点休息吧 🌙']:hour<11?['早上好','新的一天，慢慢来 🌱']:hour<14?['中午好','忙里偷个闲，歇一歇 ☀️']:hour<18?['下午好','给自己留一点时间 🍃']:['晚上好','今天也辛苦啦 🌷'];
+ $('hello').textContent=hello;$('helloNote').textContent=note
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)greet()});
+function showEntry(){
+ greet();
+ $('pickDate').max=today();$('pickDate').value=cur;
+ $('next').disabled=cur>=today();$('prev').disabled=cur<=first;
+ describeDay(cur);$('toToday').hidden=cur===today();
+ const last=prevKey(cur), val=draft==null?'00.0':kgStr(draft);
+ const shown=$('valueView'),digits=Math.max(val.length,$('w').value.length);
+ shown.className=rawEdited&&draft==null?'invalid':draft==null?'empty':digits>=6?'wide':digits>=5?'long':'';
+ shown.textContent=val;
+ const u=document.createElement('small');u.textContent=unit;shown.appendChild(u);
+ $('w').setAttribute('aria-label','输入体重，单位'+unit);
+ $('w').placeholder='输入体重（'+unit+'）';
+ const saved=data[cur]!=null,invalid=rawEdited&&draft==null;
+ $('w').setAttribute('aria-invalid',String(invalid));
+ $('enterWeight').hidden=editing;
+ $('tuning').hidden=!editing;
+ const delta=$('delta'),note=$('restNote');
+ delta.className=invalid?'warn':'';
+ const lastValue=last?kgStr(data[last])+' '+unit:'';
+ let msg=last?'上次 '+lastValue+' · 点此记录':'点此输入体重';
+ if(draft!=null&&last){
+   const d=diff(last,cur),change=round(draft-data[last]);
+   const label=d===1?(cur===today()?'比昨天':'比前一天'):'比 '+d+' 天前';
+   msg=label+(change===0?'持平':' '+signed(change)+' '+unit)
+ }else if(draft!=null)msg=saved?'这是第一条记录':'滑动刻度微调';
+ if(!editing){
+   note.textContent=msg;
+   note.classList.toggle('saved',saved);
+   $('enterWeight').setAttribute('aria-label',msg+'，'+(saved?'修改记录':'输入体重'));
+   return
+ }
+ delta.textContent=invalid?'请输入 '+20*factor()+'–'+300*factor()+' '+unit+'，精确到 '+(unit==='斤'?'0.1':'0.05'):
+   draft==null?(last?'上次 '+lastValue:'输入体重或滑动刻度'):msg;
+ $('save').textContent=saved?'保存修改':'保存记录';
+ $('del').hidden=!saved;
+ drawScale()
+}
+function beginEdit(){
+ if(!editing){editing=true;showEntry()}
+}
+function cancelEdit(){
+ $('w').blur();sync();showEntry()
+}
+$('enterWeight').onclick=()=>{$('w').focus();$('w').select()};
+$('cancelEdit').onclick=cancelEdit;
+function commit(){
+ if(draft==null){$('w').focus();$('w').select();return}
+ if(!rawEdited&&data[cur]!=null){cancelEdit();return}
+ if(!validKg(draft)||cur>today())return;
+ if(store({...data,[cur]:draft})){
+  $('w').blur();sync();render();notify(demo?'示例已更新，退出后将还原':'已保存 '+shortDay(cur)+' 的记录')
+ }
+}
+function adjust(kg){
+ editing=true;
+ draft=Math.min(300,Math.max(20,round(kg)));$('w').value=kgStr(draft);rawEdited=draft!==data[cur];showEntry()
+}
+const startValue=()=>draft??data[cur]??data[prevKey(cur)]??60;
+function step(dir){adjust(startValue()+dir*.1/factor())}
+function drawScale(){
+ if(!editing)return;
+ const svg=$('ticks'),W=svg.clientWidth||330,mid=W/2,n=startValue()*factor()*10;
+ const slider=$('ruler');for(const [key,value] of Object.entries({valuemin:20*factor(),valuemax:300*factor(),valuenow:n/10,valuetext:draft==null?'尚未输入':kgStr(draft)+' '+unit}))slider.setAttribute('aria-'+key,value);
+ const withLabels=draft!=null||data[cur]!=null||!!prevKey(cur);
+ let s='';
+ for(let i=Math.floor(n-W/20);i<=Math.ceil(n+W/20);i++){
+  const x=round(mid+(i-n)*10),main=i%10===0;
+  if(x<1||x>W-1||i<200*factor()||i>3000*factor())continue;
+  const alpha=Math.min(1,(W/2-Math.abs(x-mid))/32);
+  s+=`<path d="M${x} 6v${main?16:i%5===0?12:7}" stroke="var(--mid)" stroke-width="${main?1.8:1.15}" stroke-linecap="round" opacity="${alpha*(main?1:.68)}"/>`;
+  if(withLabels&&main&&x>12&&x<W-12)s+=`<text x="${x}" y="37" text-anchor="middle">${i/10}</text>`
+ }
+ svg.innerHTML=s+`<path d="M${mid} 2v22" stroke="var(--jade)" stroke-linecap="round" stroke-width="2.8"/>`
+}
+$('ruler').onpointerdown=e=>{
+ if(!e.isPrimary||e.button!==0)return;
+ activeGesture={x:e.clientX,y:e.clientY,v:startValue(),moved:false};$('ruler').setPointerCapture(e.pointerId)
+};
+$('ruler').onpointermove=e=>{
+ const a=activeGesture;if(!a||!e.isPrimary)return;
+ const dx=a.x-e.clientX,dy=a.y-e.clientY;
+ if(!a.moved){if(Math.abs(dx)<5)return;if(Math.abs(dy)>Math.abs(dx)){activeGesture=null;return}a.moved=true}
+ const v=round(a.v+Math.round(dx/10)*.1/factor());if(v!==draft)adjust(v)
+};
+$('ruler').onpointerup=$('ruler').onpointercancel=$('ruler').onlostpointercapture=()=>activeGesture=null;
+$('ruler').onkeydown=e=>{if(['ArrowUp','ArrowDown','ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();step(['ArrowUp','ArrowRight'].includes(e.key)?1:-1)}};
+$('w').onfocus=()=>{beginEdit();$('w').select()};
+$('w').oninput=()=>{editing=true;draft=parseEntry();rawEdited=draft==null||draft!==data[cur];showEntry()};
+$('w').onblur=()=>{if(draft!=null)$('w').value=kgStr(draft)};
+$('w').onkeydown=e=>{
+ if(e.key==='Enter'){e.preventDefault();if(rawEdited)commit();else cancelEdit()}
+
+ if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();step(e.key==='ArrowUp'?1:-1)}
+};
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&editing&&!$('sheet').open){e.preventDefault();cancelEdit()}
+});
+$('minus').onclick=()=>step(-1);$('plus').onclick=()=>step(1);$('save').onclick=commit;
+$('prev').onclick=()=>go(add(cur,-1));$('next').onclick=()=>go(add(cur,1));
+$('toToday').onclick=()=>go(today());$('pickDate').onchange=e=>{const k=e.target.value;e.target.value=cur;go(k)};
+$('del').onclick=()=>ask('删除这条记录？',shortDay(cur)+' 的 '+kgStr(data[cur])+' '+unit+' 将被删除。',[['删除记录',()=>{
+ const next={...data};delete next[cur];if(store(next)){sync();render();notify('已删除记录')}
+},'primary danger']]);
+document.addEventListener('keydown',e=>{if(!$('sheet').open&&e.altKey&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();$(e.key==='ArrowLeft'?'prev':'next').click()}});
+// 平滑曲线（不过冲）
+const smooth = ps => ps.map((p, i) => {
+  if (!i) return `M${p[0].toFixed(1)},${p[1].toFixed(1)}`;
+  const q = ps[i - 1], mx = (q[0] + p[0]) / 2;
+  return `C${mx.toFixed(1)},${q[1].toFixed(1)} ${mx.toFixed(1)},${p[1].toFixed(1)} ${p[0].toFixed(1)},${p[1].toFixed(1)}`;
+}).join('');
+
+
+
+// 每一个滑动窗口包含当前日期和之前 6 天。跳过缺测日。
+let chartPts=[];
+function period(){
+ const end=today(),all=keys().filter(k=>k<=end);
+ let start=range==='all'?(all[0]||end):add(end,1-Number(range));
+ if(diff(start,end)<6)start=add(end,-6);
+ const rows=[];let left=0,sum=0;
+ for(let i=0;i<all.length;i++){
+   const k=all[i],from=add(k,-6);sum+=data[k];
+   while(left<i&&all[left]<from)sum-=data[all[left++]];
+   if(k>=start)rows.push({k,v:data[k]*factor(),avg:sum*factor()/(i-left+1)})
+ }
+ return {start,end,rows}
+}
+function renderTrend(){
+ document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===range));
+ const p=period(),vs=p.rows.map(p=>p.v),num=vs.length,any=keys().length;
+ $('analysis').hidden=!num;$('empty').hidden=!!num;
+ $('start').hidden=!!any||demo;$('recent').hidden=!any;
+ if(!num){
+  $('emptyTitle').textContent=any?'这段时间还没有记录':'从第一次记录开始';
+  $('emptyText').textContent=any?'可以切换时间范围，或选择日期补记。':'记录两天，就能看到体重变化。';
+  $('example').innerHTML=(any?'查看全部时间':'看看示例')+icon('right');chartPts=[];return
+ }
+ $('sChange').textContent=num===1?'—':signed(round((vs[num-1]-vs[0])/factor()));
+ $('encourage').textContent=num===1?'再记一天，就有趋势啦':'每一次记录都算数 ✨';
+ $('sAvg').textContent=kgStr(vs.reduce((a,b)=>a+Math.round(b*100),0)/(num*100*factor()));
+ $('sMin').textContent=kgStr(Math.min(...vs)/factor());
+ $('sCnt').textContent=String(num);
+ document.querySelector('.u').textContent=unit;
+ $('avgLegend').hidden=num<2;
+ drawChart(p)
+}
+function drawChart({start,end,rows}){
+ if(!rows.length)return;
+ const svg=$('chart'),W=svg.clientWidth,H=svg.clientHeight,L=38,R=10,T=17,B=24,days=diff(start,end);
+ const X=k=>L+diff(start,k)*(W-L-R)/days;
+ const vs=rows.map(p=>p.v),avg=rows.map(p=>p.avg);
+ // 上下保留至少半公斤空间，切换到斤时曲线比例不变。
+ const min=Math.min(...vs,...avg),max=Math.max(...vs,...avg),step=.5*factor();
+ const pad=Math.max((max-min)*.25,step);
+ const lo=Math.floor((min-pad)/step)*step,hi=Math.ceil((max+pad)/step)*step;
+ const interval=(hi-lo)/3;
+ const Y=v=>T+(hi-v)*(H-T-B)/(hi-lo);
+ const labels=days>364||W<380?3:5;
+ // 采用图表坐标，避免体重相同时横线的渐变因为高度为零而消失。
+ let h=`<defs>
+  <linearGradient id="trendStroke" gradientUnits="userSpaceOnUse" x1="${L}" x2="${W-R}" y1="0" y2="0">
+   <stop stop-color="var(--trace-start,#78cb95)"/><stop offset=".5" stop-color="var(--trace)"/><stop offset="1" stop-color="var(--trace-end,#5abbd1)"/>
+  </linearGradient>
+  <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1">
+   <stop stop-color="var(--trace)" stop-opacity=".21"/><stop offset="1" stop-color="var(--trace)" stop-opacity="0"/>
+  </linearGradient>
+ </defs>`;
+ for(let i=0;i<4;i++){
+  const v=lo+i*interval,y=Y(v);
+  h+=`<path class="grid" d="M${L} ${y}H${W-R}"/><text class="axis" x="${L-7}" y="${y+4}" text-anchor="end">${v.toFixed(1)}</text>`
+ }
+ for(let i=0;i<labels;i++){
+  const k=add(start,Math.round(days*i/(labels-1))),d=parse(k);
+  const label=(days>364?d.getFullYear()+'/':'')+(d.getMonth()+1)+'/'+d.getDate();
+  h+=`<text class="axis" x="${X(k)}" y="${H-3}" text-anchor="${i===0?'start':i===labels-1?'end':'middle'}">${label}</text>`
+ }
+ if(cur>=start&&cur<=end)h+=`<path d="M${X(cur)} ${T-5}V${H-B}" stroke="var(--trace)" stroke-dasharray="3 4" opacity=".48"/>`;
+ chartPts=rows.map(p=>({...p,x:X(p.k),y:Y(p.v)}));
+ const ps=chartPts.map(p=>[p.x,p.y]);
+ if(rows.length>1){
+  const line=smooth(ps),last=ps[ps.length-1];
+  h+=`<path fill="url(#shade)" d="${line}L${last[0]},${H-B}L${ps[0][0]},${H-B}Z"/><path class="avg" d="${smooth(chartPts.map(p=>[p.x,Y(p.avg)]))}"/><path class="ln" d="${line}"/>`
+ }
+ chartPts.forEach((p,i)=>{
+  const active=p.k===cur||rows.length===1;
+  const gap=Math.min(i?p.x-chartPts[i-1].x:Infinity,i<rows.length-1?chartPts[i+1].x-p.x:Infinity);
+  if(!active&&(rows.length>40||gap<5)&&i&&i!==rows.length-1)return;
+  if(active)h+=`<circle cx="${p.x}" cy="${p.y}" r="9" fill="var(--trace)" opacity=".17"/>`;
+  const r=active?4.5:Math.max(1.7,Math.min(3,gap*.29));
+  h+=`<circle cx="${p.x}" cy="${p.y}" r="${r}" stroke-width="${active?2:1.7}" fill="${active?'var(--trace)':'var(--paper)'}" stroke="${active?'var(--paper)':'var(--trace)'}"/>`
+ });
+ svg.innerHTML=h+'<g id="tooltip"></g>';
+ svg.setAttribute('aria-label',formatLabel(rows[0].k)+'至'+formatLabel(rows[rows.length-1].k)+'，记录 '+rows.length+' 天。点选数据点查看对应日期。');
+ if(rows.length===1)tip(chartPts[0])
+}
+function nearest(e){
+ const x=e.clientX-$('chart').getBoundingClientRect().left;
+ return chartPts.reduce((best,p)=>!best||Math.abs(p.x-x)<Math.abs(best.x-x)?p:best,null)
+}
+function tip(p){
+ if(!p||!$('tooltip'))return;
+ const W=$('chart').clientWidth,w=128,x=Math.min(Math.max(p.x-w/2,0),W-w),y=Math.max(p.y-38,0);
+ const d=parse(p.k),label=(d.getMonth()+1)+'/'+d.getDate()+' · '+kgStr(data[p.k])+' '+unit;
+ $('tooltip').innerHTML=`<circle cx="${p.x}" cy="${p.y}" r="5" fill="var(--trace)" stroke="var(--paper)" stroke-width="2"/><rect x="${x}" y="${y}" width="${w}" height="26" rx="8" fill="var(--jade)"/><text class="tip" x="${x+w/2}" y="${y+17}" text-anchor="middle">${label}</text>`
+}
+$('chart').onpointerdown=$('chart').onpointermove=e=>tip(nearest(e));
+$('chart').onpointerleave=e=>{if(e.pointerType==='mouse'&&chartPts.length>1&&$('tooltip'))$('tooltip').textContent=''};
+$('chart').onclick=e=>{const p=nearest(e);if(p)go(p.k,true)};
+function setRange(r){range=r;pref(KEY+'-range',range);renderTrend()}
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b)setRange(b.dataset.r)};
+function rowsHtml(list){
+ return list.map(k=>`<button class="logrow" data-k="${k}">${shortDay(k)}<small>${k===today()?'今天':'周'+WEEK[parse(k).getDay()]}</small><b>${kgStr(data[k])}</b><small>${unit}</small>${icon('right')}</button>`).join('')
+}
+let offset=0;
+function appendRows(){
+ const list=keys().reverse();
+ if(!list.length)$('logRows').innerHTML='<p class="hint">还没有记录，保存后就能在这里查看和修改。</p>';
+ $('logRows').insertAdjacentHTML('beforeend',rowsHtml(list.slice(offset,offset+50)));
+ offset+=50;$('loadMore').hidden=offset>=list.length
+}
+$('loadMore').onclick=appendRows;
+$('historyBtn').onclick=$('allLogs').onclick=()=>{offset=0;$('logRows').textContent='';appendRows();pane('log','历史记录')};
+$('logRows').onclick=$('rows').onclick=e=>{const b=e.target.closest('[data-k]');if(b)go(b.dataset.k,true)};
+function render(){
+ $('demoBar').hidden=!demo;showEntry();renderTrend();
+ $('rows').innerHTML=rowsHtml(keys().reverse().slice(0,3))
+}
+let snapshot;
+$('example').onclick=()=>{
+ if(keys().length){setRange('all');return}
+ ifClean(()=>{
+  snapshot={cur,range,unit};demo=true;data={};range='30';cur=today();
+  const sample=[64.6,64.3,64.5,64.2,64.1,64.3,64.4,64.2,63.9,64,63.8,63.6,63.9,64,63.7,63.6,63.8,63.5,63.4,63.5,63.3,63.2,63.5,63.6,63.5,63.2,63.3,63,63.1,62.9];
+  sample.forEach((v,i)=>data[add(cur,i-29)]=v);
+  sync();render();window.scrollTo(0,0)
+ })
+};
+$('exitDemo').onclick=()=>{
+ demo=false;data=real;({cur,range,unit}=snapshot);sync();render();window.scrollTo(0,0);notify('已退出示例')
+};
+function refreshDay(){
+ const now=today();if(now===day)return;
+ if(!rawEdited&&(cur===day||cur>now)){cur=now;sync()}
+ day=now;render()
+}
+addEventListener('resize',()=>{drawScale();if(!$('analysis').hidden)drawChart(period())});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshDay()});
+setInterval(refreshDay,60000);
+
+
+function updatePrefs(){
+ document.querySelectorAll('#units button').forEach(b=>b.setAttribute('aria-pressed',unit===b.dataset.unit));
+ const n=keys().length;
+ $('exp').disabled=demo||(!n&&!locked);$('erase').disabled=demo||!n||locked;$('imp').disabled=demo||locked;
+ $('dataInfo').textContent=demo?'示例模式不支持导出、导入和清空。':locked?'原始数据只可导出，请妥善保存。':'本机共 '+n+' 条记录。换机或卸载前，请导出 JSON 备份。';
+}
+$('settingsBtn').onclick=()=>{updatePrefs();pane('options','设置与备份')};
+$('units').onclick=e=>{
+ const b=e.target.closest('[data-unit]');if(!b||b.dataset.unit===unit)return;
+ if(rawEdited&&draft==null){closeSheet();notify('请先修正输入的体重');return}
+ unit=b.dataset.unit;pref(KEY+'-unit',unit);$('w').value=draft==null?'':kgStr(draft);updatePrefs();render()
+};
+$('erase').onclick=()=>ask('清空全部记录？','本机的 '+keys().length+' 条记录将被删除，无法撤销。建议先导出备份。',[['确认清空',()=>{
+ if(store({})){cur=today();sync();render();notify('已清空本机记录')}
+},'primary danger']]);
+function nativeRequest(payload){
+ const handler=window.webkit?.messageHandlers?.diary;
+ if(handler){handler.postMessage(payload);return true}
+ if(window.DiaryBridge){window.DiaryBridge.postMessage(JSON.stringify(payload));return true}
+ return false
+}
+$('exp').onclick=()=>{
+ closeSheet();
+ const content=locked?original:JSON.stringify(data,null,1),filename='轻轻-体重备份-'+today()+'.json';
+ try{
+  if(nativeRequest({action:'export',filename,content}))return;
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([content],{type:'application/json'}));
+  a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+ }catch{notify('导出失败，请检查可用空间后重试')}
+};
+function importFile(){
+ closeSheet();
+ ifClean(()=>{
+   try{if(!nativeRequest({action:'import'}))$('file').click()}
+   catch{notify('无法打开文件选择器，请重试')}
+ })
+}
+$('imp').onclick=$('oldBackup').onclick=importFile;
+$('file').onchange=async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ if(f.size>MAXFILE){notify('文件超过 1 MB，请选择轻轻导出的 JSON 备份');return}
+ try{review(await f.text())}catch{notify('文件读取失败，请重试')}
+};
+window.nativeResult=(action,status,content)=>{
+ if(status==='cancel')return;
+ if(status!=='ok'){notify(content||'文件操作失败，请重试');return}
+ if(action==='import')review(content);else notify('已导出备份')
+};
+function review(raw){
+ if(demo||locked)return;
+ let obj;
+ try{
+  if(typeof raw!=='string'||raw.length>MAXFILE)throw Error();
+  obj=JSON.parse(raw.replace(/^\uFEFF/,''));
+  if(!valid(obj)||!Object.keys(obj).length)throw Error()
+ }catch{
+  ask('无法导入备份','原记录没有变化。请选择轻轻导出的 JSON 文件，确认日期有效且不晚于今天，体重在 20–300 kg 之间。',[]);return
+ }
+ const dates=Object.keys(obj),add=dates.filter(k=>data[k]==null).length,dups=dates.filter(k=>data[k]!=null&&data[k]!==obj[k]).length;
+ if(!add&&!dups){notify('备份中的记录已经存在');return}
+ const merge=overwrite=>{
+  const next=overwrite?{...data,...obj}:{...obj,...data};
+  if(store(next)){cur=today();sync();range='all';render();notify('已导入 '+(add+(overwrite?dups:0))+' 条记录')}
+ };
+ const choices=[];
+ if(add)choices.push([dups?'只导入新增记录':'确认导入',()=>merge(false),'primary']);
+ if(dups)choices.push(['导入并覆盖同日记录',()=>merge(true),'primary danger']);
+ ask('确认导入备份','将新增 '+add+' 条记录。'+(dups?'另有 '+dups+' 天与本机体重不同。':'不会覆盖已有记录。'),choices)
+}
+window.addEventListener('storage',e=>{
+ if(e.key!==KEY&&e.key!==null)return;
+ const latest=read(KEY,'{}');let obj;
+ try{obj=JSON.parse(latest);if(!valid(obj,true))throw Error()}catch{return}
+ real=obj;if(!demo){data=real;closeSheet();if(!rawEdited)sync();render();notify('另一窗口已更新记录')}
+});
+sync();render();
+$('loading').hidden=true;
+if(location.protocol==='https:'&&!window.DiaryBridge&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+
+</script>
+</body></html>
+
+
